@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Chaitanya · Cinematic Video Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@300;500;800&family=Playfair+Display:ital,wght@1,400&display=swap" rel="stylesheet"/>
+
+<!-- GSAP for Professional Animation Pipelines & Frame-by-Frame Video Scrubbing -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+<style>
+:root {
+  --font-title: 'Bebas Neue', sans-serif;
+  --font-text: 'Manrope', sans-serif;
+  --font-serif: 'Playfair Display', serif;
+  /* Core Variables tweened via GSAP to swap themes seamlessly */
+  --bg-color: #E2E1DF; 
+  --text-color: #121212;
+  --neon-glow: rgba(0, 255, 194, 0);
+  --ui-opacity-p1: 1;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; cursor: none; }
+html { scroll-behavior: smooth; overflow-x: hidden; }
+
+/* The HTML Background tracks to our variable */
+body {
+  font-family: var(--font-text);
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  transition: background-color 0.2s, color 0.2s;
+  overflow-x: hidden; 
+  overflow-y: hidden; /* Locked on initial load to allow "SITTING DOWN" video sequence to play */
+}
+
+/* 
+  --------------------------
+  CINEMATIC VIDEO RIG
+  -------------------------- 
+*/
+#video-stage {
+  position: fixed; 
+  top: 50%; left: 50%; 
+  /* Center Pivot */
+  transform: translate(-50%, -50%) translateX(25vw) scale(0.9);
+  width: 50vw; 
+  height: 65vh; 
+  z-index: 5;
+  border-radius: 1.5vw;
+  overflow: hidden;
+  will-change: transform;
+  /* We use box-shadow to simulate WebGL Bloom effects natively in DOM */
+  box-shadow: 0 0 100px var(--neon-glow), 0 0 40px var(--neon-glow) inset;
+  transition: box-shadow 0.2s linear;
+}
+
+#hero-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* 
+  --------------------------
+  INTRO LOADER / BOOT
+  -------------------------- 
+*/
+#init-overlay {
+  position: fixed; inset: 0; z-index: 900; background: #030406;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #fff; font-family: var(--font-title); font-size: 2rem; letter-spacing: 0.15em;
+  transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1), visibility 1s;
+}
+.init-btn {
+  margin-top: 1.5rem; font-family: var(--font-text); font-weight: 500; font-size: 0.85rem;
+  letter-spacing: 0.2em; border: 1px solid rgba(255,255,255,0.4); background: transparent; color: white;
+  padding: 1rem 2rem; border-radius: 2rem; transition: background 0.3s, transform 0.2s;
+  text-transform: uppercase; cursor: none; pointer-events: auto;
+}
+.init-btn:hover { background: #fff; color: #000; transform: scale(1.05); }
+.status-msg { margin-top: 2rem; font-family: var(--font-text); font-size: 0.75rem; color: #00FFC2; opacity: 0;}
+
+/* Scroll Container mapping length of the GSAP video-scrub phase */
+.hero-scroll-track {
+  height: 350vh; 
+  position: relative; z-index: 10;
+  margin-top: 100vh; /* Pushes content down so the fixed canvas functions properly at top */
+}
+
+/* Fixed UI Layers */
+nav {
+  position: fixed; top: 0; left: 0; width: 100%; padding: 2.5rem 4vw;
+  display: flex; justify-content: space-between; mix-blend-mode: difference; color: white;
+  z-index: 100; font-weight: 500; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.15em;
+  opacity: 0; transition: opacity 2s; /* reveals post-intro */
+}
+
+.hero-ui-layer {
+  position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+  pointer-events: none; z-index: 20; display: flex; flex-direction: column; justify-content: center;
+  padding: 0 4vw; opacity: var(--ui-opacity-p1);
+}
+.hud-title-container { width: 50vw; transform: translateX(5vw); /* Initially on the left side to counterbalance video on the right */}
+h1.main-title {
+  font-family: var(--font-title); font-size: clamp(5rem, 12vw, 15rem); line-height: 0.85;
+  mix-blend-mode: difference; color: white; letter-spacing: -0.01em;
+}
+.sub-tagline {
+  font-family: var(--font-text); font-weight: 300; font-size: clamp(1rem, 1.8vw, 2.5rem); margin-top: 1.5rem;
+  opacity: 0.6; mix-blend-mode: difference; color: white; letter-spacing: -0.01em;
+}
+
+/* Next Section Transition layer UI (Right Aligned Dark Tech Mode) */
+.elite-ui-layer {
+  position: fixed; right: 5vw; top: 50%; transform: translateY(-50%); text-align: right;
+  z-index: 25; pointer-events: none; opacity: 0;
+}
+.elite-title {
+  font-family: var(--font-title); font-size: clamp(4rem, 8vw, 10rem); color: #00FFC2; line-height: 0.8;
+  text-shadow: 0 0 35px rgba(0, 255, 194, 0.4);
+}
+.elite-subtitle { font-family: var(--font-serif); font-size: 2rem; opacity: 0.8; margin-bottom: 1rem; color: #fff;}
+
+.content-section {
+  position: relative; z-index: 50; width: 100%; min-height: 100vh;
+  background: transparent; color: #fff; padding: 10rem 4vw; 
+  display: flex; flex-direction: column; align-items: flex-start;
+  opacity: 0;
+}
+
+/* CUSTOM HIGH-END CURSOR */
+#cursor-dot { position: fixed; top: 0; left: 0; width: 8px; height: 8px; border-radius: 50%; background: currentColor; z-index: 9999; pointer-events: none; transform: translate(-50%, -50%); mix-blend-mode: difference; color: white;}
+#cursor-ring { position: fixed; top: 0; left: 0; width: 38px; height: 38px; border: 1px solid currentColor; border-radius: 50%; z-index: 9998; pointer-events: none; transform: translate(-50%, -50%); mix-blend-mode: difference; color: white; transition: width 0.3s, height 0.3s;}
+.interactive:hover ~ #cursor-ring { width: 56px; height: 56px; background: rgba(255,255,255,0.05); }
+
+/* The scroll helper revealed when phase 1 intro sits down completes */
+.scroll-indicator {
+  position: absolute; bottom: 4rem; left: 4vw; display: flex; align-items: center; gap: 1rem;
+  font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.25em; mix-blend-mode: difference; color: white;
+  opacity: 0; transform: translateY(20px); transition: opacity 1s, transform 1s; pointer-events:none;
+}
+.scroll-indicator.visible { opacity: 1; transform: translateY(0); }
+.scroll-line { width: 50px; height: 1px; background: currentColor; transform-origin: left; animation: slideInLine 1.5s infinite; }
+@keyframes slideInLine { 0% {transform: scaleX(0);} 50% {transform: scaleX(1);} 100% {transform: scaleX(0); transform-origin: right;} }
+</style>
+</head>
+<body>
+
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+
+<!-- BOOT INITIALIZATION OVERLAY (Requires click to avoid autoplay audio/video restriction issues on mobile and ensures timing) -->
+<div id="init-overlay">
+  <div class="interactive init-txt">SYSTEM PORTFOLIO_</div>
+  <button class="interactive init-btn" onclick="startExperience()">INITIALIZE BOOT</button>
+  <div class="status-msg" id="statusMsg">Loading assets & character coordinates...</div>
+</div>
+
+<nav id="nav">
+  <div>Chaitanya Srivastava</div>
+  <div>Architect Level Ready</div>
+</nav>
+
+<!-- The actual "3D character coming to laptop" placeholder. 
+   ⚠️ You MUST update this "src" exactly to your local mp4 file of the boy and laptop -->
+<div id="video-stage">
+  <video id="hero-video" preload="auto" playsinline muted crossorigin="anonymous"
+    src="https://assets.mixkit.co/videos/preview/mixkit-hacker-working-on-a-laptop-in-the-dark-44243-large.mp4">
+  </video>
+</div>
+
+<div class="hero-scroll-track" id="track">
+  <div class="hero-ui-layer" id="phase-one-ui">
+    <div class="hud-title-container">
+      <h1 class="main-title">CHAITANYA<br>SRIVASTAVA</h1>
+      <p class="sub-tagline">Not templates. Total control frameworks.</p>
+    </div>
+    <div class="scroll-indicator" id="scrollIndicator">
+      <div class="scroll-line"></div> Scroll To Execute Override
+    </div>
+  </div>
+
+  <div class="elite-ui-layer" id="phase-two-ui">
+    <h2 class="elite-subtitle">Workflow Engaged</h2>
+    <h3 class="elite-title">ELITE<br>ARCHITECT</h3>
+    <p style="font-family: var(--font-text); font-weight: 300; letter-spacing: 0.05em; font-size: 0.95rem; margin-top: 1.5rem; max-width: 450px; text-align: right; opacity:0.75; color: #EFEFEF;">
+      The daylight is broken workflows. I open the screen, enter terminal darkspace, and rebuild infrastructure logic from the server blocks up.
+    </p>
+  </div>
+</div>
+
+<div class="content-section" id="work">
+  <p style="font-family: var(--font-title); font-size: 2rem; letter-spacing:0.1em; color: #00FFC2; margin-bottom: 2rem;">/// NEXT MODULE: REVENUE LOGIC AUTOMATIONS.</p>
+  <!-- Following cases follow this layer structurally below. -->
+</div>
+
+<script>
+// ==================== CURSOR TRACKING (Awwwards Style Physics) ====================
+const cDot = document.getElementById('cursor-dot');
+const cRing = document.getElementById('cursor-ring');
+let mouseX = window.innerWidth / 2; let mouseY = window.innerHeight / 2;
+let rx = mouseX, ry = mouseY;
+window.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+function animateCursor() {
+  cDot.style.left = mouseX + 'px'; cDot.style.top = mouseY + 'px';
+  rx += (mouseX - rx) * 0.12; ry += (mouseY - ry) * 0.12;
+  cRing.style.left = rx + 'px'; cRing.style.top = ry + 'px';
+  requestAnimationFrame(animateCursor);
+}
+animateCursor();
+
+// ==================== ENGINE ARCHITECTURE (TIMINGS & SETUP) ====================
+// These settings decide how your unique video sequence acts. 
+const VIDEO_CONFIG = {
+  // Assume: Seconds 0.0 to 3.0 the boy comes & sits. 
+  introSitDownTimeLimit: 2.0, 
+  // Above 3.0s he is fully sitting, we then allow SCROLL to drag from 3.0 -> Total Video length
+};
+
+const vidElement = document.getElementById('hero-video');
+gsap.registerPlugin(ScrollTrigger);
+
+// ==================== 1. START INITIALIZATION PHASE ==================== 
+function startExperience() {
+  document.getElementById('statusMsg').style.opacity = 1;
+  document.querySelector('.init-btn').style.opacity = 0;
+  
+  vidElement.play().then(() => {
+    
+    // Play Intro Portion "Coming to the chair and sitting down"
+    setTimeout(() => {
+      // INTRO PHASE COMPLETED
+      vidElement.pause();
+      
+      // Lift the dark overlay loading curtain 
+      document.getElementById('init-overlay').style.opacity = 0;
+      setTimeout(()=> { document.getElementById('init-overlay').style.visibility = 'hidden'; }, 1000);
+
+      // Present Standard Day Mode Framework and release physical screen constraints 
+      document.getElementById('nav').style.opacity = 1;
+      document.body.style.overflowY = 'auto'; // Unlock the DOM! User can now scroll 
+      document.getElementById('scrollIndicator').classList.add('visible'); // Tease to scroll down 
+
+      buildScrollMasterTimeline();
+      
+    }, VIDEO_CONFIG.introSitDownTimeLimit * 1000); 
+
+  }).catch(err => { console.warn("Video failed auto constraint load. Local URL mapping required.", err) });
+}
+
+// ==================== 2. GSAP "SCROLL TRIGGER" VIDEO SCRUB MASTER ==================== 
+// Executed as soon as the intro sits down phase successfully un-pauses.
+function buildScrollMasterTimeline() {
+
+  const scrubProxy = {
+     // video is currently sitting at frame time (e.g. 2.0). Proxy mapped normalized from 0 -> 1 for entire scrub distance 
+     timeTracker: VIDEO_CONFIG.introSitDownTimeLimit,
+  };
+  const videoEnd = vidElement.duration || 6; // Safety Fallback length if standard loader fails header check.
+  
+  const tl = gsap.timeline({
+    scrollTrigger: {
+      trigger: "#track", 
+      start: "top top",      
+      end: "bottom bottom",  // Smooth full 350 VH Mapping
+      scrub: 1.5,            // Adds soft 'inertia' / momentum rendering on drag over frame scrubbing 
+    }
+  });
+
+  /* ---------- TWEEN PIPELINE FOR VIDEO MOVEMENT & TIMING ---------- */
+
+  // Module A: Shift video from initial Right Offset (translateX 25vw) over to Left (-20vw).
+  tl.to("#video-stage", { 
+    x: "-30vw",        // Shifts across your whole monitor 
+    scale: 1.25,       // Cinematic slight enlargement as "attention grabs screen opening" 
+    ease: "power2.inOut",
+    duration: 3 
+  }, 0)
+
+  // Module B: Frame scrub actual mp4 Video element (Driving the laptop screen Opening physics)
+  .to(scrubProxy, {
+    timeTracker: videoEnd - 0.2, 
+    ease: "none", 
+    duration: 3, 
+    onUpdate: () => { vidElement.currentTime = scrubProxy.timeTracker; } // Manually force HTML Canvas drawing frames.
+  }, 0)
+  
+  // Phase out Daylight title layer
+  .to("#phase-one-ui", {
+    y: "-200px", opacity: 0, ease: "power1.in", duration: 1.5 
+  }, 0)
+
+
+  /* ---------- SCENE 2 TRANSITION: LAPTOP IS FULLY OPEN (Screen activates logic switch) ---------- */
+
+  // This handles CSS Variable Tweening to map global body layout (Simulates post-processing from WebGL context)
+  tl.to(document.body, { 
+    "--bg-color": "#030406",        // Switch the environment instantly to dark tech obsidian 
+    "--text-color": "#EFEFEF",
+    duration: 1, 
+    ease: "none" 
+  }, 1.5)
+
+  // This injects massive Neon Hacker #00FFC2 box-shadow bloom purely against the div Video Mask Container boundary box
+  .to(document.body, {
+    "--neon-glow": "rgba(0, 255, 194, 0.4)",
+    duration: 1.2,
+    ease: "power1.inOut" 
+  }, 1.5)
+
+  // Show "ELITE" Hacker Screen layer in final open configuration mapping Space right where Phase 1 titles sat
+  .to("#phase-two-ui", { 
+    opacity: 1,
+    duration: 1.5,
+    ease: "power1.out"
+  }, 2);
+
+
+  // Extra logic ensuring subsequent 'Project Code/Works' layer renders visibly following elite lock 
+  gsap.to("#work", {
+    opacity: 1,
+    scrollTrigger: {
+      trigger: ".hero-scroll-track",
+      start: "90% top",
+      end: "bottom top", 
+      scrub: true
+    }
+  });
+}
+
+// MOUSE PARALLAX EFFECT mapping subtly exactly across cinematic `.video-stage` to give physical screen organic floating presence 
+document.addEventListener('mousemove', (e) => {
+    let mNX = (e.clientX / window.innerWidth) * 2 - 1; 
+    let mNY = -(e.clientY / window.innerHeight) * 2 + 1;
+    // Don't drift wildly—micro-offset x,y by pixels and rotational Z degree  
+    gsap.to("#video-stage", {
+        rotationY: mNX * 4,    
+        rotationX: mNY * 3,
+        duration: 1.5,
+        ease: "power2.out"
+    });
+});
+</script>
+
+</body>
+</html>
